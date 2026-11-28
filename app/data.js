@@ -1,4 +1,8 @@
-// Seed data for Hearth Ledger: the Miller household, November 2026.
+// Seed data for Hearth Ledger: the Miller household.
+// November 2026 is filled in entry by entry; the five months before
+// it carry monthly summaries so the six-month chart has a history.
+// Amounts are dollars: positive is income, negative is spending.
+
 export const CATEGORIES = [
   { id: "housing", label: "Housing", icon: "⌂", color: "#b4552d", budget: 1450 },
   { id: "groceries", label: "Groceries", icon: "✿", color: "#3e7c4f", budget: 620 },
@@ -10,61 +14,72 @@ export const CATEGORIES = [
   { id: "fun", label: "Fun & streaming", icon: "♪", color: "#e07a3f", budget: 150 },
   { id: "income", label: "Income", icon: "$", color: "#2f6f3e", budget: 0 },
 ];
+
+// One helper keeps the long list below readable: each call is one
+// ledger entry with a stable id, a date, a note, a category, an amount.
+// The ids matter beyond tidiness — editing and deleting in the ledger
+// find their entry by id, so the seeds need stable ones too.
+function entry(id, date, note, category, amount) {
+  return { id, date, note, category, amount };
+}
+
 export const SEED_TRANSACTIONS = [
-  { id: "t1", date: "2026-11-01", note: "Salary — Alex (teaching)", category: "income", amount: 2850 },
-  { id: "t2", date: "2026-11-05", note: "Salary — Sam (design, part-time)", category: "income", amount: 1420 },
-  { id: "t3", date: "2026-11-12", note: "Freelance illustration invoice", category: "income", amount: 340 },
-  { id: "t4", date: "2026-11-01", note: "Rent — Maple Street flat", category: "housing", amount: -1380 },
-  { id: "t5", date: "2026-11-03", note: "Weekly shop — Green Basket", category: "groceries", amount: -146.2 },
-  { id: "t6", date: "2026-11-10", note: "Weekly shop — Green Basket", category: "groceries", amount: -158.75 },
-  { id: "t7", date: "2026-11-17", note: "Weekly shop — market hall", category: "groceries", amount: -121.4 },
-  { id: "t8", date: "2026-11-22", note: "Weekly shop — Green Basket", category: "groceries", amount: -139.9 },
-  { id: "t9", date: "2026-11-06", note: "Pizza night with neighbours", category: "dining", amount: -48.5 },
-  { id: "t10", date: "2026-11-15", note: "Noodle bar — family lunch", category: "dining", amount: -62 },
-  { id: "t11", date: "2026-11-21", note: "Coffee & pastries, station cafe", category: "dining", amount: -23.8 },
-  { id: "t12", date: "2026-11-02", note: "Monthly transit passes x2", category: "transport", amount: -118 },
-  { id: "t13", date: "2026-11-14", note: "Fuel + parking — school trip", category: "transport", amount: -54.3 },
-  { id: "t14", date: "2026-11-08", note: "Electricity bill", category: "utilities", amount: -86.4 },
-  { id: "t15", date: "2026-11-09", note: "Water & heating", category: "utilities", amount: -112.15 },
-  { id: "t16", date: "2026-11-18", note: "Broadband & phones", category: "utilities", amount: -59.99 },
-  { id: "t17", date: "2026-11-11", note: "Pharmacy — winter supplies", category: "health", amount: -37.6 },
-  { id: "t18", date: "2026-11-19", note: "Dentist check-up — Mia", category: "health", amount: -75 },
-  { id: "t19", date: "2026-11-04", note: "School books & art supplies", category: "kids", amount: -64.25 },
-  { id: "t20", date: "2026-11-16", note: "Swimming lessons — Leo", category: "kids", amount: -90 },
-  { id: "t21", date: "2026-11-07", note: "Cinema + popcorn", category: "fun", amount: -42 },
-  { id: "t22", date: "2026-11-13", note: "Music & film streaming", category: "fun", amount: -24.98 },
-  { id: "t23", date: "2026-10-03", note: "October groceries — market", category: "groceries", amount: -512.3 },
-  { id: "t24", date: "2026-10-01", note: "October rent", category: "housing", amount: -1380 },
-  { id: "t25", date: "2026-10-01", note: "October salaries combined", category: "income", amount: 4490 },
-  { id: "t26", date: "2026-06-01", note: "June salaries combined", category: "income", amount: 4380 },
-  { id: "t27", date: "2026-06-01", note: "June rent", category: "housing", amount: -1380 },
-  { id: "t28", date: "2026-06-12", note: "June groceries — four weekly shops", category: "groceries", amount: -548.6 },
-  { id: "t29", date: "2026-06-18", note: "June utilities bundle", category: "utilities", amount: -244.1 },
-  { id: "t30", date: "2026-06-21", note: "June transport & fuel", category: "transport", amount: -196.4 },
-  { id: "t31", date: "2026-07-01", note: "July salaries combined", category: "income", amount: 4415 },
-  { id: "t32", date: "2026-07-01", note: "July rent", category: "housing", amount: -1380 },
-  { id: "t33", date: "2026-07-11", note: "July groceries — four weekly shops", category: "groceries", amount: -571.25 },
-  { id: "t34", date: "2026-07-19", note: "July utilities bundle", category: "utilities", amount: -251.8 },
-  { id: "t35", date: "2026-07-24", note: "Day trip — train & picnic", category: "fun", amount: -88.5 },
-  { id: "t36", date: "2026-08-01", note: "August salaries combined", category: "income", amount: 4520 },
-  { id: "t37", date: "2026-08-01", note: "August rent", category: "housing", amount: -1380 },
-  { id: "t38", date: "2026-08-09", note: "August groceries — four weekly shops", category: "groceries", amount: -533.9 },
-  { id: "t39", date: "2026-08-16", note: "August utilities bundle", category: "utilities", amount: -238.45 },
-  { id: "t40", date: "2026-08-27", note: "Back-to-school clothes", category: "kids", amount: -132.7 },
-  { id: "t41", date: "2026-09-01", note: "September salaries combined", category: "income", amount: 4470 },
-  { id: "t42", date: "2026-09-01", note: "September rent", category: "housing", amount: -1380 },
-  { id: "t43", date: "2026-09-13", note: "September groceries — four weekly shops", category: "groceries", amount: -559.35 },
-  { id: "t44", date: "2026-09-20", note: "September utilities bundle", category: "utilities", amount: -246.2 },
-  { id: "t45", date: "2026-09-26", note: "Car service & inspection", category: "transport", amount: -214.9 },
-  { id: "t46", date: "2026-10-08", note: "October utilities bundle", category: "utilities", amount: -249.55 },
-  { id: "t47", date: "2026-10-15", note: "October groceries — four weekly shops", category: "groceries", amount: -566.8 },
-  { id: "t48", date: "2026-10-22", note: "October dining & fun", category: "dining", amount: -96.4 },
+  entry("t1", "2026-11-01", "Salary — Alex (teaching)", "income", 2850),
+  entry("t2", "2026-11-05", "Salary — Sam (design, part-time)", "income", 1420),
+  entry("t3", "2026-11-12", "Freelance illustration invoice", "income", 340),
+  entry("t4", "2026-11-01", "Rent — Maple Street flat", "housing", -1380),
+  entry("t5", "2026-11-03", "Weekly shop — Green Basket", "groceries", -146.2),
+  entry("t6", "2026-11-10", "Weekly shop — Green Basket", "groceries", -158.75),
+  entry("t7", "2026-11-17", "Weekly shop — market hall", "groceries", -121.4),
+  entry("t8", "2026-11-22", "Weekly shop — Green Basket", "groceries", -139.9),
+  entry("t9", "2026-11-06", "Pizza night with neighbours", "dining", -48.5),
+  entry("t10", "2026-11-15", "Noodle bar — family lunch", "dining", -62),
+  entry("t11", "2026-11-21", "Coffee & pastries, station cafe", "dining", -23.8),
+  entry("t12", "2026-11-02", "Monthly transit passes x2", "transport", -118),
+  entry("t13", "2026-11-14", "Fuel + parking — school trip", "transport", -54.3),
+  entry("t14", "2026-11-08", "Electricity bill", "utilities", -86.4),
+  entry("t15", "2026-11-09", "Water & heating", "utilities", -112.15),
+  entry("t16", "2026-11-18", "Broadband & phones", "utilities", -59.99),
+  entry("t17", "2026-11-11", "Pharmacy — winter supplies", "health", -37.6),
+  entry("t18", "2026-11-19", "Dentist check-up — Mia", "health", -75),
+  entry("t19", "2026-11-04", "School books & art supplies", "kids", -64.25),
+  entry("t20", "2026-11-16", "Swimming lessons — Leo", "kids", -90),
+  entry("t21", "2026-11-07", "Cinema + popcorn", "fun", -42),
+  entry("t22", "2026-11-13", "Music & film streaming", "fun", -24.98),
+  entry("t23", "2026-10-03", "October groceries — market", "groceries", -512.3),
+  entry("t24", "2026-10-01", "October rent", "housing", -1380),
+  entry("t25", "2026-10-01", "October salaries combined", "income", 4490),
+  entry("t26", "2026-06-01", "June salaries combined", "income", 4380),
+  entry("t27", "2026-06-01", "June rent", "housing", -1380),
+  entry("t28", "2026-06-12", "June groceries — four weekly shops", "groceries", -548.6),
+  entry("t29", "2026-06-18", "June utilities bundle", "utilities", -244.1),
+  entry("t30", "2026-06-21", "June transport & fuel", "transport", -196.4),
+  entry("t31", "2026-07-01", "July salaries combined", "income", 4415),
+  entry("t32", "2026-07-01", "July rent", "housing", -1380),
+  entry("t33", "2026-07-11", "July groceries — four weekly shops", "groceries", -571.25),
+  entry("t34", "2026-07-19", "July utilities bundle", "utilities", -251.8),
+  entry("t35", "2026-07-24", "Day trip — train & picnic", "fun", -88.5),
+  entry("t36", "2026-08-01", "August salaries combined", "income", 4520),
+  entry("t37", "2026-08-01", "August rent", "housing", -1380),
+  entry("t38", "2026-08-09", "August groceries — four weekly shops", "groceries", -533.9),
+  entry("t39", "2026-08-16", "August utilities bundle", "utilities", -238.45),
+  entry("t40", "2026-08-27", "Back-to-school clothes", "kids", -132.7),
+  entry("t41", "2026-09-01", "September salaries combined", "income", 4470),
+  entry("t42", "2026-09-01", "September rent", "housing", -1380),
+  entry("t43", "2026-09-13", "September groceries — four weekly shops", "groceries", -559.35),
+  entry("t44", "2026-09-20", "September utilities bundle", "utilities", -246.2),
+  entry("t45", "2026-09-26", "Car service & inspection", "transport", -214.9),
+  entry("t46", "2026-10-08", "October utilities bundle", "utilities", -249.55),
+  entry("t47", "2026-10-15", "October groceries — four weekly shops", "groceries", -566.8),
+  entry("t48", "2026-10-22", "October dining & fun", "dining", -96.4),
 ];
+
 export const SEED_GOALS = [
   { id: "g1", name: "Summer trip to the coast", target: 1800, saved: 1240, due: "2027-07-01" },
   { id: "g2", name: "Emergency cushion (3 months)", target: 6000, saved: 3850, due: "2027-06-30" },
   { id: "g3", name: "New washing machine", target: 650, saved: 650, due: "2026-12-15" },
 ];
+
 export const SEED_BILLS = [
   { id: "b1", name: "Rent — Maple Street", amount: 1380, due: "2026-12-01", category: "housing", paid: false },
   { id: "b2", name: "Electricity", amount: 92, due: "2026-11-28", category: "utilities", paid: false },

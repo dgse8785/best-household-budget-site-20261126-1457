@@ -1,18 +1,68 @@
-// Tiny static server for local preview: node serve.ts [--port 8080]
-import { createReadStream, statSync } from 'node:fs';
-import { createServer } from 'node:http';
-import { extname, join, normalize, resolve, sep } from 'node:path';
-import { fileURLToPath } from 'node:url';
-const root = resolve(fileURLToPath(new URL('./app', import.meta.url)));
-const args = process.argv.slice(2);
-const pi = args.indexOf('--port');
-const port = pi === -1 ? 8080 : Number(args[pi + 1]) || 8080;
-const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json; charset=utf-8', '.png': 'image/png', '.jpg': 'image/jpeg', '.svg': 'image/svg+xml' };
-createServer((req, res) => {
-  let p = decodeURIComponent(new URL(req.url ?? '/', 'http://localhost').pathname);
-  if (p.endsWith('/')) p += 'index.html';
-  const file = resolve(join(root, normalize(p)));
-  if (file !== root && !file.startsWith(root + sep)) { res.writeHead(403).end('forbidden'); return; }
-  try { const s = statSync(file); if (!s.isFile()) throw 0; res.writeHead(200, { 'content-type': MIME[extname(file).toLowerCase()] ?? 'application/octet-stream', 'content-length': s.size, 'cache-control': 'no-store' }); createReadStream(file).pipe(res); }
-  catch { res.writeHead(404).end('not found'); }
-}).listen(port, '127.0.0.1', () => console.log(`app/ is on http://localhost:${port}`));
+// A small static file server for previewing the site locally.
+// Run it with `node serve.ts` and open http://localhost:8080 —
+// pass `--port <n>` to use a different port. Standard library only.
+import { createReadStream, statSync } from "node:fs";
+import { createServer } from "node:http";
+import { extname, join, normalize, resolve, sep } from "node:path";
+import { fileURLToPath } from "node:url";
+
+// Only files under app/ are ever served; anything else is refused.
+// This is a local preview helper, not part of the entry itself.
+const appRoot = resolve(fileURLToPath(new URL("./app", import.meta.url)));
+
+const cliArgs = process.argv.slice(2);
+const portFlagAt = cliArgs.indexOf("--port");
+const wantedPort = portFlagAt === -1 ? 8080 : Number(cliArgs[portFlagAt + 1]);
+const listenPort = Number.isInteger(wantedPort) && wantedPort > 0 && wantedPort < 65536 ? wantedPort : 8080;
+
+const MIME_TYPES: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".mjs": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".json": "application/json; charset=utf-8",
+  ".svg": "image/svg+xml",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".ico": "image/x-icon",
+  ".woff2": "font/woff2",
+  ".webmanifest": "application/manifest+json",
+};
+
+const server = createServer((request, response) => {
+  const url = new URL(request.url ?? "/", "http://localhost");
+  let pathname: string;
+  try {
+    pathname = decodeURIComponent(url.pathname);
+  } catch {
+    response.writeHead(400).end("bad request");
+    return;
+  }
+  if (pathname.endsWith("/")) pathname += "index.html";
+  const filePath = resolve(join(appRoot, normalize(pathname)));
+  if (filePath !== appRoot && !filePath.startsWith(appRoot + sep)) {
+    response.writeHead(403).end("forbidden");
+    return;
+  }
+  let size: number;
+  try {
+    const stats = statSync(filePath);
+    if (!stats.isFile()) throw new Error("not a file");
+    size = stats.size;
+  } catch {
+    response.writeHead(404).end("not found");
+    return;
+  }
+  response.writeHead(200, {
+    "content-type": MIME_TYPES[extname(filePath).toLowerCase()] ?? "application/octet-stream",
+    "content-length": size,
+    "cache-control": "no-store",
+  });
+  createReadStream(filePath).pipe(response);
+});
+
+server.listen(listenPort, "127.0.0.1", () => {
+  console.log(`app/ is on http://localhost:${listenPort}`);
+});

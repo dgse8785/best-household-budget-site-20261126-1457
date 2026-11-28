@@ -1,35 +1,51 @@
-// Planning maths for Hearth Ledger: safe-to-spend, bill pressure and goal ETAs.
-// Pure functions over the store state, so every view can reuse the same numbers.
-import { totalsFor, spentByCategory, monthOf } from "./store.js";
+// Planning helpers for Hearth Ledger.
+// Everything in this file is a pure function of the saved state: the
+// views ask these helpers for numbers instead of redoing the maths.
+import { monthOf, spentByCategory, totalsFor } from "./store.js";
 
-export function daysInMonthOf(month) {
-  const year = Number(month.slice(0, 4));
-  const mon = Number(month.slice(5, 7));
-  return new Date(year, mon, 0).getDate();
+// How many days does a "YYYY-MM" month have? Day 0 of the next
+// month is the last day of this one, which handles leap years too.
+export function daysInMonthOf(monthKey) {
+  const year = Number(monthKey.slice(0, 4));
+  const month = Number(monthKey.slice(5, 7));
+  return new Date(year, month, 0).getDate();
 }
 
-export function safeToSpendPerDay(state, month, todayIso) {
-  const t = totalsFor(state, month);
-  const days = daysInMonthOf(month);
-  const todayDay = monthOf(todayIso) === month ? Number(todayIso.slice(8, 10)) : 1;
-  const daysLeft = Math.max(1, days - todayDay + 1);
-  const unpaidThisMonth = state.bills
-    .filter((b) => !b.paid && monthOf(b.due) === month)
-    .reduce((sum, b) => sum + b.amount, 0);
-  const reserve = Math.max(0, t.balance - unpaidThisMonth);
+// Money that can still be spent, per remaining day, once the month's
+// unpaid bills are held back from the current balance. The "today"
+// is passed in (the overview uses mid-month) so this stays testable
+// and pure: the same state and day always give the same answer.
+export function safeToSpendPerDay(state, monthKey, todayIso) {
+  const totals = totalsFor(state, monthKey);
+  const viewingCurrentMonth = monthOf(todayIso) === monthKey;
+  const todayDay = viewingCurrentMonth ? Number(todayIso.slice(8, 10)) : 1;
+  const daysLeft = Math.max(1, daysInMonthOf(monthKey) - todayDay + 1);
+  let unpaidThisMonth = 0;
+  for (const bill of state.bills) {
+    if (!bill.paid && monthOf(bill.due) === monthKey) unpaidThisMonth += bill.amount;
+  }
+  const reserve = Math.max(0, totals.balance - unpaidThisMonth);
   return { perDay: reserve / daysLeft, daysLeft, unpaidThisMonth, reserve };
 }
 
-export function budgetHealth(state, month) {
-  const byCat = spentByCategory(state, month);
-  return Object.entries(state.budgets).map(([id, limit]) => {
-    const spent = byCat[id] || 0;
+// One row per budget category, tightest first, so the overview can
+// point at the budget that needs attention before any other.
+export function budgetHealth(state, monthKey) {
+  const spentMap = spentByCategory(state, monthKey);
+  const rows = [];
+  for (const [id, limit] of Object.entries(state.budgets)) {
+    const spent = spentMap[id] || 0;
     const pct = limit > 0 ? Math.round((spent / limit) * 100) : 0;
-    const status = pct > 100 ? "over" : pct > 85 ? "close" : "on track";
-    return { id, limit, spent, pct, status, left: limit - spent };
-  }).sort((a, b) => b.pct - a.pct);
+    let status = "on track";
+    if (pct > 100) status = "over";
+    else if (pct > 85) status = "close";
+    rows.push({ id, limit, spent, pct, status, left: limit - spent });
+  }
+  rows.sort((a, b) => b.pct - a.pct);
+  return rows;
 }
 
+// How long a goal takes at a steady monthly contribution.
 export function goalEta(goal, monthlyContribution) {
   const remaining = Math.max(0, goal.target - goal.saved);
   if (remaining === 0) return { months: 0, label: "Reached" };
@@ -37,25 +53,36 @@ export function goalEta(goal, monthlyContribution) {
     return { months: null, label: "Add a monthly amount to see an ETA" };
   }
   const months = Math.ceil(remaining / monthlyContribution);
-  return { months, label: months === 1 ? "About 1 month of steady saving" : "About " + months + " months of steady saving" };
+  const label = months === 1
+    ? "About 1 month of steady saving"
+    : "About " + months + " months of steady saving";
+  return { months, label };
 }
 
+// The next unpaid bills, soonest due first.
 export function nextBills(state, count) {
-  return state.bills
-    .filter((b) => !b.paid)
-    .sort((a, b) => a.due.localeCompare(b.due))
-    .slice(0, count);
+  const unpaid = state.bills.filter((bill) => !bill.paid);
+  unpaid.sort((a, b) => a.due.localeCompare(b.due));
+  return unpaid.slice(0, count);
 }
 
-export function monthlySeries(state, month, count) {
+// Income and spending for the last `count` months ending at monthKey.
+// Month keys are assembled from local date fields on purpose: going
+// through UTC can roll a household in the Americas back a month.
+export function monthlySeries(state, monthKey, count) {
+  const endYear = Number(monthKey.slice(0, 4));
+  const endMonth = Number(monthKey.slice(5, 7));
   const series = [];
-  let year = Number(month.slice(0, 4));
-  let mon = Number(month.slice(5, 7));
-  for (let i = count - 1; i >= 0; i--) {
-    const d = new Date(year, mon - 1 - i, 1);
-    const key = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0");
-    const t = totalsFor(state, key);
-    series.push({ key, label: d.toLocaleString("en", { month: "short" }), income: t.income, spent: t.spent });
+  for (let back = count - 1; back >= 0; back--) {
+    const first = new Date(endYear, endMonth - 1 - back, 1);
+    const key = first.getFullYear() + "-" + String(first.getMonth() + 1).padStart(2, "0");
+    const totals = totalsFor(state, key);
+    series.push({
+      key,
+      label: first.toLocaleString("en", { month: "short" }),
+      income: totals.income,
+      spent: totals.spent,
+    });
   }
   return series;
 }
